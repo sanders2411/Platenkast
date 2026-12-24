@@ -1,0 +1,1087 @@
+/* Twee kleuren dragen het hele scherm: het veld en de inkt. Ze komen uit de hoes die in beeld is. */
+@property --veld {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ff5a3c;
+}
+
+@property --inkt {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0a1640;
+}
+
+:root {
+  --groot: 'Anybody Variable', 'Arial Black', sans-serif;
+  --boven: env(safe-area-inset-top, 0px);
+  --onder: max(14px, env(safe-area-inset-bottom, 0px));
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--veld);
+  color: var(--inkt);
+  font:
+    500 1rem/1.4 'Familjen Grotesk Variable',
+    system-ui,
+    sans-serif;
+  transition:
+    --veld 0.35s,
+    --inkt 0.25s;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* De klok van iOS is altijd wit: een lichte schaduw houdt hem leesbaar op felle kleuren. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--boven);
+  background: linear-gradient(#0006, #0000);
+  z-index: 5;
+  pointer-events: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.icoon {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  margin: auto;
+  overflow: hidden;
+  padding: var(--boven) 0 var(--onder);
+}
+
+/* ---- Hoezen ---- */
+
+.beeld {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Zonder hoes: een eigen affiche met de helft van een plaat. */
+.neutraal {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  padding: 8cqw;
+  text-align: left;
+  font-size: 6cqw;
+  line-height: 1.2;
+}
+
+.neutraal > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  position: relative;
+  font: 900 15cqw/1.08 var(--groot);
+  font-stretch: 85%;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  margin-bottom: 3cqw;
+}
+
+.neutraal > span {
+  position: relative;
+  font-weight: 700;
+}
+
+.neutraal > i {
+  position: absolute;
+  width: 92%;
+  aspect-ratio: 1;
+  right: -26%;
+  bottom: -46%;
+  border-radius: 50%;
+  mask: radial-gradient(#0000 0 7%, #000 7.4% 100%);
+}
+
+/* ---- Bovenbalk ---- */
+
+.boven {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  padding: 14px 0 4px 20px;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 3px 20px 3px 3px;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar,
+.bak::-webkit-scrollbar {
+  display: none;
+}
+
+.chips button,
+.muurknop,
+.rond {
+  background: color-mix(in srgb, var(--inkt) 14%, transparent);
+  transition:
+    background 0.25s,
+    color 0.25s,
+    transform 0.15s;
+}
+
+.chips button {
+  flex: none;
+  height: 44px;
+  padding: 0 17px;
+  border-radius: 99px;
+}
+
+.muurknop,
+.rond {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.chips [aria-pressed='true'],
+.muurknop[aria-pressed='true'] {
+  background: var(--inkt);
+  color: var(--veld);
+}
+
+/* ---- Bak ---- */
+
+.vlak {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.vlak.volgend {
+  inset: 0 -20%;
+  will-change: transform;
+}
+
+.lint {
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--boven) + 66px);
+  left: 0;
+  white-space: nowrap;
+  font: 900 118px/1 var(--groot);
+  font-stretch: 75%;
+  letter-spacing: -0.03em;
+  color: color-mix(in srgb, var(--inkt) 17%, transparent);
+  animation: lint 26s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes lint {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.bak {
+  flex: 1;
+  min-height: 0;
+  /* De schaduw van de hoes mag over de titel vallen. */
+  margin-bottom: -34px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  container-type: size;
+  outline-offset: -4px;
+}
+
+.baan {
+  position: relative;
+  height: 100%;
+}
+
+.baan > i {
+  position: absolute;
+  top: 0;
+  width: 100cqw;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.stapel {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  height: 100%;
+  overflow: clip;
+}
+
+.kaart {
+  --maat: min(82cqw, 76cqh);
+  position: absolute;
+  left: calc(50% - var(--maat) / 2);
+  bottom: max(3cqh + 38px, 50cqh - var(--maat) / 2 - 24px);
+  width: var(--maat);
+  height: var(--maat);
+  will-change: transform;
+}
+
+.val,
+.schuif,
+.hoes {
+  position: absolute;
+  inset: 0;
+}
+
+.valt {
+  animation: val 0.65s cubic-bezier(0.2, 1.1, 0.3, 1) backwards;
+}
+
+@keyframes val {
+  from {
+    transform: translateY(70cqh) rotate(9deg);
+  }
+}
+
+.schuif,
+.schijf {
+  transition: transform 0.8s cubic-bezier(0.3, 1.3, 0.4, 1);
+}
+
+.hoes {
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+
+.om .hoes {
+  transform: perspective(1100px) rotateY(180deg);
+}
+
+.voor,
+.achter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 14px 26px #0005,
+    0 2px 4px #0004;
+}
+
+/* Karton: rug links, licht van linksboven. */
+.voor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0004 0, #fff5 1.2%, #0000 2.6%), linear-gradient(135deg, #fff2, #fff0 38%, #0001);
+}
+
+.waas {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--veld);
+  opacity: var(--waas, 0);
+  pointer-events: none;
+}
+
+.achter {
+  display: flex;
+  flex-direction: column;
+  transform: rotateY(180deg);
+  background: var(--k-inkt);
+  color: var(--k-veld);
+  padding: 6% 7%;
+}
+
+.achter ul {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.achter li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  line-height: 1.25;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+
+.achter li b {
+  flex: none;
+  width: 28px;
+  font-weight: 500;
+}
+
+.achterknoppen {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.achterknoppen button {
+  flex: 1;
+  height: 44px;
+  border-radius: 22px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.schijf {
+  position: absolute;
+  inset: 2.5%;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg, #fff0 0 8%, #ffffff70 13%, #fff0 19% 56%, #ffffff55 63%, #fff0 70%),
+    repeating-radial-gradient(#0000 0 2px, #0000002e 2.5px 3.5px), var(--k-vinyl);
+  box-shadow: 0 10px 20px #0004;
+}
+
+.schijf > .beeld {
+  position: absolute;
+  inset: 32%;
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  animation: draai 1.8s linear infinite paused;
+}
+
+.schijf::after {
+  content: '';
+  position: absolute;
+  inset: 48.4%;
+  border-radius: 50%;
+  background: var(--k-veld);
+}
+
+@keyframes draai {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.speelt.vooraan .schuif {
+  transform: translateX(-10%) scale(0.86) rotate(-3deg);
+}
+
+.speelt.vooraan .schijf {
+  transform: translateX(39%);
+}
+
+.speelt.vooraan .schijf > .beeld {
+  animation-play-state: running;
+}
+
+.sticker {
+  position: absolute;
+  right: -5%;
+  bottom: -6%;
+  width: 29%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 4%;
+  text-align: center;
+  font-weight: 700;
+  font-size: clamp(13px, 3.7cqw, 16px);
+  line-height: 1.05;
+  color: var(--k-veld);
+  pointer-events: none;
+  transform: scale(0) rotate(-70deg);
+  transition: transform 0.25s;
+}
+
+.sticker svg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  fill: var(--k-inkt);
+}
+
+.vooraan:not(.om) .sticker {
+  transform: rotate(11deg);
+  transition: transform 0.55s 0.12s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+
+.speelt .sticker {
+  right: auto;
+  left: -7%;
+}
+
+/* Tijdens het rollen van 'Verras me' alleen het nodige bewegen. */
+.rolt,
+.rolt .rond,
+.rolt .chips button,
+.rolt .muurknop,
+.rolt .draaiknop,
+.rolt .sticker {
+  transition: none;
+}
+
+.rolt .titel {
+  animation: none;
+}
+
+.rolt .lint {
+  visibility: hidden;
+}
+
+/* ---- Bijschrift en knoppen ---- */
+
+.bijschrift {
+  position: relative;
+  flex: none;
+  margin: 0 20px;
+  pointer-events: none;
+}
+
+.titel {
+  display: flex;
+  align-items: flex-end;
+  height: 72px;
+  font: 900 64px/1 var(--groot);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  animation: rek 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+.titel.lang {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  height: auto;
+  max-height: 72px;
+  font-size: 32px;
+  font-stretch: 72%;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: normal;
+}
+
+@keyframes rek {
+  from {
+    font-stretch: 50%;
+    opacity: 0;
+  }
+}
+
+.bijschrift p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 1.05rem;
+}
+
+.maker {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wanneer {
+  flex: none;
+}
+
+.wanneer svg {
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+}
+
+.knoppen {
+  position: relative;
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 16px 20px 0;
+}
+
+.knoppen .rond {
+  width: 60px;
+  height: 60px;
+}
+
+.draaiknop {
+  flex: 1;
+  height: 60px;
+  border-radius: 30px;
+  background: var(--inkt);
+  color: var(--veld);
+  font-size: clamp(1rem, 4.9cqw, 1.2rem);
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    transform 0.15s,
+    background 0.3s,
+    color 0.3s;
+}
+
+.draaiknop.aan {
+  background: color-mix(in srgb, var(--inkt) 14%, transparent);
+  color: var(--inkt);
+}
+
+.knoppen button:active,
+.boven button:active {
+  transform: scale(0.93);
+}
+
+/* ---- Muur ---- */
+
+.muur {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 50cqw;
+  margin: 10px 0 calc(-1 * var(--onder));
+}
+
+.tegel {
+  overflow: hidden;
+}
+
+.tegel:focus-visible {
+  outline-offset: -5px;
+}
+
+.tegel.groot {
+  grid-area: span 2 / span 2;
+}
+
+.tegel.actie {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  background: var(--inkt);
+  color: var(--veld);
+  font-weight: 700;
+}
+
+.tegel.actie + .tegel.actie {
+  background: none;
+  color: var(--inkt);
+}
+
+.tegel .icoon {
+  width: 38px;
+  height: 38px;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.3, 1.1, 0.4, 1);
+}
+
+/* ---- Blad ---- */
+
+.blad {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  height: calc(100dvh - var(--boven) - 28px);
+  max-height: none;
+  margin: auto auto 0;
+  padding: 20px 0 0;
+  border: 0;
+  border-radius: 30px 30px 0 0;
+  background: var(--inkt);
+  color: var(--bladtekst, #ffd4c9);
+  overflow: hidden;
+  animation: blad-op 0.45s cubic-bezier(0.2, 1, 0.3, 1);
+}
+
+.blad.dicht {
+  transform: translateY(100%);
+  transition: transform 0.22s ease-in;
+}
+
+.blad::backdrop {
+  background: #0007;
+  animation: verschijn 0.3s;
+}
+
+.blad.dicht::backdrop {
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+
+@keyframes blad-op {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes verschijn {
+  from {
+    opacity: 0;
+  }
+}
+
+.blad > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px 14px;
+}
+
+.blad h2 {
+  color: var(--veld);
+  font: 900 1.75rem/1.05 var(--groot);
+  font-stretch: 85%;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.blad h3 {
+  font-size: 1.1rem;
+  margin-bottom: 4px;
+}
+
+.bladinhoud {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 20px calc(var(--onder) + 20px);
+}
+
+.bladinhoud,
+.formulier {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.bladinhoud > .beeld,
+.formulier > .beeld {
+  width: min(62vw, 240px);
+  height: auto;
+  aspect-ratio: 1;
+  justify-self: center;
+  border-radius: 3px;
+  box-shadow: 0 10px 24px #0004;
+}
+
+/* ---- Formulieren en gewone knoppen ---- */
+
+.blad input:not([type='file']) {
+  width: 100%;
+  height: 50px;
+  padding: 0 18px;
+  border-radius: 25px;
+  background: color-mix(in srgb, var(--veld) 17%, transparent);
+  appearance: none;
+}
+
+.blad ::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.blad .rij > button,
+.blad .bladinhoud > button,
+.blad fieldset > button,
+.knop,
+.hoofdknop,
+.welkom button,
+.herinnering button,
+.melding button {
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 25px;
+  background: color-mix(in srgb, currentColor 17%, transparent);
+  font-weight: 700;
+}
+
+.knop {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.knop:focus-within {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.blad .bladinhoud button.hoofdknop {
+  background: var(--veld);
+  color: var(--inkt);
+}
+
+.welkom .hoofdknop,
+.leeg .hoofdknop {
+  background: var(--inkt);
+  color: var(--veld);
+}
+
+.blad .stil,
+.blad .rij > .stil,
+.herinnering .stil {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  background: none;
+  font-weight: 700;
+}
+
+.onzichtbaar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.formulier > label:not(.knop) {
+  display: grid;
+  gap: 4px;
+}
+
+fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 4px;
+}
+
+.rij {
+  display: flex;
+  gap: 8px;
+}
+
+.rij > button {
+  flex: none;
+}
+
+.rij > .hoofdknop[type='submit']:first-child {
+  flex: 1;
+}
+
+.blad .rij > input.positie {
+  flex: none;
+  width: 68px;
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 17px;
+  border-radius: 22px;
+  background: color-mix(in srgb, currentColor 17%, transparent);
+}
+
+.label[aria-pressed='true'] {
+  background: var(--veld);
+  color: var(--inkt);
+}
+
+.zacht {
+  opacity: 0.8;
+}
+
+.lijst li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.lijst li > :last-child {
+  margin-left: auto;
+}
+
+.lijst .positie {
+  flex: none;
+  width: 32px;
+}
+
+.lijst .positie + span {
+  flex: 1;
+  margin: 0;
+}
+
+.opmerking,
+.melding {
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.melding {
+  display: grid;
+  gap: 12px;
+  border: 2px solid currentColor;
+}
+
+.app > .melding {
+  margin: 14px 20px 0;
+}
+
+.herinnering {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 20px 0;
+  padding: 4px 4px 4px 18px;
+  border-radius: 26px;
+  background: var(--inkt);
+  color: var(--veld);
+}
+
+.herinnering span {
+  flex: 1;
+  line-height: 1.15;
+}
+
+.herinnering button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+/* ---- Zoekresultaten ---- */
+
+.resultaten {
+  display: grid;
+}
+
+.resultaat {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 10px 0;
+  text-align: left;
+}
+
+.resultaat img {
+  flex: none;
+  width: 82px;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--veld) 17%, transparent);
+}
+
+.resultaat > span {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.resultaat strong {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.bezig {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+}
+
+.draaischijf {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background:
+    radial-gradient(var(--inkt) 0 8%, var(--veld) 9% 32%, #0000 33%),
+    conic-gradient(var(--veld) 0 12%, #0000 30% 50%, var(--veld) 62%, #0000 80%),
+    color-mix(in srgb, var(--veld) 35%, transparent);
+  animation: draai 0.9s linear infinite;
+}
+
+/* ---- Welkom en leeg ---- */
+
+.leeg {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  gap: 16px;
+  padding: 0 32px;
+  text-align: center;
+}
+
+.welkom {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow-y: auto;
+  overflow-x: clip;
+}
+
+.welkomschijf {
+  position: absolute;
+  z-index: -1;
+  width: 130cqw;
+  aspect-ratio: 1;
+  right: -42cqw;
+  top: -46cqw;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg, #fff0 0 8%, #ffffff60 13%, #fff0 19% 56%, #ffffff45 63%, #fff0 70%),
+    repeating-radial-gradient(#0000 0 5px, #00000030 6px 8px), #2a5cf0;
+  animation: draai 14s linear infinite;
+}
+
+.welkomschijf i {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  background: radial-gradient(var(--veld) 0 6%, #0000 6.5%), linear-gradient(90deg, #f7b5c8 50%, #ffd34d 50%);
+}
+
+.welkomtekst {
+  display: grid;
+  gap: 14px;
+  padding: 100cqw 20px 8px;
+  font-size: 1.05rem;
+}
+
+.welkomtekst ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.welkomtekst li + li {
+  margin-top: 6px;
+}
+
+@media (max-height: 700px) {
+  .welkomtekst {
+    padding-top: 72cqw;
+  }
+}
+
+@media (max-height: 600px) {
+  .lint {
+    font-size: 90px;
+  }
+
+  .knoppen {
+    padding-top: 10px;
+  }
+
+  .draaiknop,
+  .knoppen .rond {
+    height: 52px;
+  }
+
+  .knoppen .rond {
+    width: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

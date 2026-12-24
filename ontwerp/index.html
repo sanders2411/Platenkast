@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Platenkast ontwerp</title>
+<meta name="claude:search" content="Speelbaar ontwerp van een telefoonapp voor een platencollectie. Je veegt door een bak met grote albumhoezen, draait een hoes om voor de nummers, laat gekleurd vinyl uit de hoes schuiven, bekijkt alles als muur van hoezen en laat je verrassen. Felle vlakke kleuren vegen mee met de hoes, met grote rekbare letters en stickers. Vinyl, record collection, crate digging, app mock-up, prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Anybody:wdth,wght@50..150,900&family=Familjen+Grotesk:wght@400;500;700&family=Shrikhand&family=Syne:wght@800&display=swap">
+<style>
+@property --veld{syntax:'<color>';inherits:true;initial-value:#ff5a3c}
+@property --inkt{syntax:'<color>';inherits:true;initial-value:#0a1640}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--veld);color:var(--inkt);font:500 16px/1.4 'Familjen Grotesk',system-ui,sans-serif;overflow:hidden;
+  transition:--veld .35s,--inkt .25s;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--inkt);outline-offset:3px}
+ul{list-style:none;margin:0;padding:0}
+h1,h2,p{margin:0}
+#app{position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;height:100%;max-width:460px;width:100%;margin:auto;overflow:hidden;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+@media(min-width:520px){body{display:grid;place-items:center}
+  #app{width:min(430px,100%);height:min(900px,96%);border-radius:44px;box-shadow:0 40px 90px #0005}}
+
+/* Kleurvlakken: de volgende kleur veegt mee met je vinger */
+#kleur,#kleur2{position:absolute;inset:0;z-index:-2}
+#kleur2{inset:0 -20%;will-change:transform}
+#lint{position:absolute;z-index:-1;top:66px;left:0;white-space:nowrap;font:900 118px/1 Anybody,sans-serif;font-stretch:75%;letter-spacing:-.03em;color:color-mix(in srgb,var(--inkt) 17%,transparent);animation:lint 26s linear infinite;pointer-events:none;transition:opacity .3s}
+@keyframes lint{to{transform:translateX(-50%)}}
+
+#boven{display:flex;align-items:center;flex:none;padding:14px 0 4px 20px;gap:8px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 2px 0;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+#chips button,#muurknop{flex:none;height:44px;padding:0 17px;border-radius:99px;background:color-mix(in srgb,var(--inkt) 14%,transparent);transition:background .25s,color .25s}
+#muurknop{width:44px;padding:0;display:grid;place-items:center}
+#chips [aria-pressed=true],#muurknop[aria-pressed=true]{background:var(--inkt);color:var(--veld)}
+svg.i{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* De bak: een onzichtbare scroller stuurt de stapel hoezen aan */
+#bak{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;container-type:size;margin-bottom:-34px}
+#bak::-webkit-scrollbar{display:none}
+#baan{position:relative;height:100%}
+#baan i{position:absolute;top:0;width:100cqw;height:1px;scroll-snap-align:start}
+#stapel{position:sticky;left:0;width:100cqw;height:100%;overflow:clip}
+.plaat{--m:min(82cqw,76cqh);position:absolute;left:calc(50% - var(--m)/2);bottom:max(3cqh + 38px,50cqh - var(--m)/2 - 24px);width:var(--m);height:var(--m);will-change:transform}
+.stil .val{animation:none}
+.val{position:absolute;inset:0;animation:val .65s cubic-bezier(.2,1.1,.3,1) backwards}
+@keyframes val{from{transform:translateY(70cqh) rotate(9deg)}}
+.schuif{position:absolute;inset:0;transition:transform .8s cubic-bezier(.3,1.3,.4,1)}
+.hoes{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.25,.4,1)}
+.om .hoes{transform:perspective(1100px) rotateY(180deg)}
+.voor,.achter{position:absolute;inset:0;width:100%;height:100%;border-radius:3px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 26px #0005,0 2px 4px #0004;text-align:left}
+.voor svg,.tegel svg{display:block;width:100%;height:100%}
+.voor::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0004 0,#fff5 1.2%,#0000 2.6%),linear-gradient(135deg,#fff2,#fff0 38%,#0001)}
+.dim{position:absolute;inset:0;border-radius:3px;background:var(--veld);pointer-events:none;opacity:0}
+.achter{transform:rotateY(180deg);background:var(--a-inkt);color:var(--a-veld);padding:7% 8%;overflow-y:auto}
+.achter li{display:flex;gap:14px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--a-veld) 28%,transparent)}
+.achter li b{width:26px;opacity:.75;font-weight:500}
+.achter p{margin-top:12px;font-size:15px}
+
+/* Gekleurd vinyl */
+.schijf{position:absolute;inset:2.5%;border-radius:50%;background:conic-gradient(from 20deg,#fff0 0 8%,#ffffff70 13%,#fff0 19% 56%,#ffffff55 63%,#fff0 70%),repeating-radial-gradient(#0000 0 2px,#0000002e 2.5px 3.5px),var(--was);
+  transition:transform .8s cubic-bezier(.3,1.3,.4,1);box-shadow:0 10px 20px #0004}
+.schijf svg{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;animation:draai 1.8s linear infinite paused}
+.schijf::after{content:'';position:absolute;inset:48.4%;border-radius:50%;background:var(--veld)}
+@keyframes draai{to{transform:rotate(1turn)}}
+.speelt:not([inert]) .schuif{transform:translateX(-10%) scale(.86) rotate(-3deg)}
+.speelt:not([inert]) .schijf{transform:translateX(39%)}
+.speelt:not([inert]) .schijf svg{animation-play-state:running}
+
+/* Sticker op de hoes, zoals op een nieuwe plaat in de winkel */
+.sticker{position:absolute;right:-5%;bottom:-6%;width:29%;aspect-ratio:1;display:grid;place-items:center;text-align:center;padding:4%;color:var(--a-veld);font-weight:700;font-size:clamp(13px,3.7cqw,16px);line-height:1.05;pointer-events:none;transform:scale(0) rotate(-70deg);transition:transform .25s}
+.sticker svg{position:absolute;inset:0;z-index:-1;fill:var(--a-inkt)}
+.plaat:not([inert]):not(.om) .sticker{transform:rotate(11deg);transition:transform .55s .12s cubic-bezier(.3,1.9,.5,1)}
+.speelt .sticker{right:auto;left:-7%}
+
+/* Titel rekt uit tot hij het scherm vult */
+#tekst{position:relative;pointer-events:none;flex:none;padding:0 20px}
+h1{font:900 64px/1 Anybody,sans-serif;letter-spacing:-.035em;white-space:nowrap;height:72px;display:flex;align-items:flex-end;animation:rek .55s cubic-bezier(.2,1.4,.4,1) backwards}
+h1.lang{white-space:normal;height:auto;min-height:72px;font-size:30px;font-stretch:80%;letter-spacing:-.02em}
+@keyframes rek{from{font-stretch:50%;opacity:0}}
+#tekst p{margin-top:8px;font-size:17px;display:flex;justify-content:space-between;gap:12px;animation:op .4s .08s backwards}
+@keyframes op{from{opacity:0;transform:translateY(10px)}}
+.wanneer{flex:none}.wanneer svg{width:15px;height:15px;margin-right:6px;vertical-align:-2px}
+#knoppen{position:relative;flex:none;display:flex;gap:10px;padding:16px 20px 0}
+#draai{flex:1;min-height:60px;border-radius:30px;background:var(--inkt);color:var(--veld);font-size:19px;font-weight:700;transition:transform .15s,background .3s,color .3s}
+#draai.aan{background:color-mix(in srgb,var(--inkt) 14%,transparent);color:var(--inkt)}
+.rond{flex:none;width:60px;height:60px;border-radius:50%;background:color-mix(in srgb,var(--inkt) 14%,transparent);display:grid;place-items:center;transition:transform .15s}
+#knoppen button:active,#boven button:active{transform:scale(.92)}
+
+/* Muur van hoezen */
+#muur{display:none;flex:1;min-height:0;overflow-y:auto;margin:10px 0 -14px;grid-template-columns:1fr 1fr;grid-auto-rows:50cqw}
+.muur #muur{display:grid}
+.muur :is(#bak,#tekst,#knoppen){display:none}.muur #lint{opacity:0}
+.tegel{position:relative;overflow:hidden}
+.tegel svg{transition:transform .4s cubic-bezier(.2,1,.3,1)}
+.tegel:hover svg:not(.i),.tegel:focus-visible svg:not(.i){transform:scale(1.05)}
+.tegel:focus-visible{outline-offset:-5px;z-index:1}
+.tegel.groot{grid-area:span 2/span 2}
+.tegel.nieuw{background:var(--inkt);color:var(--veld);display:grid;place-content:center;justify-items:center;gap:8px;font-weight:700}
+.tegel.nieuw svg{width:40px;height:40px}
+::view-transition-group(*){animation-duration:.5s;animation-timing-function:cubic-bezier(.3,1.1,.4,1)}
+
+/* Toevoegen */
+#doek{position:absolute;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .3s;z-index:2}
+#blad{position:absolute;inset:auto 0 0;height:74%;z-index:3;visibility:hidden;background:var(--inkt);color:var(--veld);border-radius:30px 30px 0 0;padding:22px 20px;overflow-y:auto;transform:translateY(102%);transition:transform .5s cubic-bezier(.2,1,.3,1),visibility 0s .5s}
+.open #doek{opacity:1;pointer-events:auto}
+.open #blad{transform:none;visibility:visible;transition-delay:0s}
+#blad header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+#blad h2{font:900 30px/1 Anybody,sans-serif;font-stretch:85%;letter-spacing:-.03em}
+#blad :focus-visible{outline-color:var(--veld)}
+#sluit{min-width:44px;min-height:44px;font-weight:700}
+#zoek{width:100%;height:54px;padding:0 20px;border-radius:27px;background:color-mix(in srgb,var(--veld) 18%,transparent)}
+#zoek::placeholder{color:inherit;opacity:.75}
+#gevonden button{display:flex;align-items:center;gap:16px;width:100%;padding:12px 0;text-align:left}
+#gevonden svg{width:82px;height:82px;border-radius:3px;flex:none}
+#gevonden strong{display:block;font-size:19px;line-height:1.2}
+#blad>p{margin-top:14px;font-size:14px}
+@media(max-height:600px){#lint{font-size:90px}#knoppen{padding-top:10px}#draai,.rond{min-height:52px;height:52px}.rond{width:52px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*){animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="l1" x2="0" y2="1"><stop stop-color="#ff4f7b"/><stop offset="1" stop-color="#ffb04a"/></linearGradient><linearGradient id="l2" x2="0" y2="1"><stop stop-color="#241046"/><stop offset="1" stop-color="#c2387a"/></linearGradient><linearGradient id="l3" x2="0" y2="1"><stop stop-color="#5a3aa8"/><stop offset="1" stop-color="#ffb99a"/></linearGradient></svg>
+<main id="app">
+  <div id="kleur"></div><div id="kleur2"></div><div id="lint" aria-hidden="true"></div>
+  <div id="boven">
+    <button id="muurknop" aria-label="Toon alle hoezen" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/></svg></button>
+    <div id="chips" role="group" aria-label="Kies welke platen je ziet"></div>
+  </div>
+  <div id="muur"></div>
+  <div id="bak" tabindex="0" aria-label="Platenbak, veeg of gebruik de pijltjes"><div id="baan"><div id="stapel"></div></div></div>
+  <section id="tekst" aria-live="polite"></section>
+  <div id="knoppen">
+    <button class="rond" id="verras" aria-label="Verras me"><svg class="i" viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.300 4-3M13.500 10c1-1.700 2.200-3 4-3H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+    <button id="draai"></button>
+    <button class="rond" id="plus" aria-label="Plaat toevoegen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div id="doek"></div>
+  <section id="blad" role="dialog" aria-label="Plaat toevoegen">
+    <header><h2>Plaat toevoegen</h2><button id="sluit">Sluit</button></header>
+    <input id="zoek" type="search" placeholder="Artiest of album" aria-label="Artiest of album" autocomplete="off">
+    <ul id="gevonden"></ul>
+    <p>Voorbeeldplaten met verzonnen artiesten. In de app zoek je hier in een echte muziekdatabase.</p>
+  </section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s), svg=x=>`<svg viewBox="0 0 400 400" aria-hidden="true">${x}</svg>`;
+const rij=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const palm=(x,y,s,k)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${k}"><path d="M-5 0C2-60 2-110-8-160l9-2C14-110 14-60 9 0z"/>${[-78,-38,0,42,80,125,-125].map(h=>`<path transform="translate(-4 -160) rotate(${h})" d="M0 4C10-30 6-62-4-92-20-62-16-28 0 4z"/>`).join('')}</g>`;
+
+// Zelf getekende voorbeeldhoezen
+const hoezen={
+blauw:svg(`<path fill="#1746d1" d="M0 0h400v400H0z"/><circle cx="292" cy="150" r="112" fill="#ff5a3c"/><g transform="translate(-30 250) rotate(-9)">${rij(10,i=>`<path fill="#f4f1e8" d="M${i*50} 0h46v260h-46z"/>`)}${rij(10,i=>i%7==2||i%7==6?'':`<path fill="#0a1640" d="M${i*50+33} 0h29v112h-29z"/>`)}</g><g font-family="Anton,Impact" fill="#f4f1e8"><text x="22" y="112" font-size="104">BLAUW</text><text x="22" y="212" font-size="104">UUR</text></g><text x="196" y="156" font-family="Familjen Grotesk" font-weight="700" font-size="24" fill="#f4f1e8">Solveig Trio</text>`),
+costa:svg(`<path fill="url(#l1)" d="M0 0h400v400H0z"/><circle cx="205" cy="222" r="112" fill="#fff0c2"/><path fill="#0c5c6b" d="M0 262h400v138H0z"/>${rij(7,i=>`<rect x="${128+i*9}" y="${272+i*17}" width="${154-i*18}" height="6" rx="3" fill="#ffd98a"/>`)}${palm(66,404,1.550,'#43123f')}${palm(352,404,1.150,'#43123f')}<text x="200" y="66" text-anchor="middle" font-family="Shrikhand,Georgia" font-size="55" fill="#fff0c2">Costa Lenta</text><text x="200" y="94" text-anchor="middle" font-family="Familjen Grotesk" font-weight="700" font-size="18" fill="#fff0c2">Las Palmeras</text>`),
+ferry:svg(`<path fill="#f7b5c8" d="M0 0h400v400H0z"/>${['#d92f3a','#f7e7cf','#1f7a5c','#f39a2d','#f7e7cf','#d92f3a','#6a1b4d'].map((k,i)=>`<circle cx="200" cy="330" r="${222-i*27}" fill="${k}"/>`).join('')}<path fill="#1b4b8f" d="M0 318c34-16 66-16 100 0s66 16 100 0 66-16 100 0 66 16 100 0v82H0z"/><path fill="#f7e7cf" d="M138 300h124l-18 30h-88zM160 278h70v18h-70zM196 252h18v24h-18z"/><path fill="none" stroke="#f7e7cf" stroke-width="5" d="M0 356c34-16 66-16 100 0s66 16 100 0 66-16 100 0 66 16 100 0"/><text x="200" y="72" text-anchor="middle" font-family="Shrikhand,Georgia" font-size="62" fill="#6a1b4d">Slow Ferry</text><text x="200" y="390" text-anchor="middle" font-family="Familjen Grotesk" font-weight="700" font-size="18" fill="#f7e7cf">The Velvet Harbor</text>`),
+systeem:svg(`<path fill="#efece3" d="M0 0h400v400H0z"/>${rij(16,i=>{const x=i%4*100,y=(i>>2)*100,k=['#e3241b','#141414','#141414','#e3241b','#f5c400'][i*7%5],r=[0,90,180,270][i*5%4];return i==5||i==10?`<circle cx="${x+50}" cy="${y+50}" r="50" fill="${k}"/>`:i%3==1?`<g fill="${k}">${rij(5,j=>`<path d="M${x} ${y+j*20}h100v10h-100z"/>`)}</g>`:`<path transform="rotate(${r} ${x+50} ${y+50})" fill="${k}" d="M${x} ${y}h100a100 100 0 0 1-100 100z"/>`})}<path fill="#efece3" d="M0 300h300v100H0z"/><text x="14" y="352" font-family="Syne,sans-serif" font-weight="800" font-size="37" fill="#141414">Systeem 7</text><text x="16" y="382" font-family="Familjen Grotesk" font-weight="700" font-size="19" fill="#141414">Mono Fabriek</text>`),
+citroen:svg(`<path fill="#7cc9e8" d="M0 0h400v400H0z"/>${[[70,150,-24,1],[214,118,18,1.150],[352,172,-38,1],[36,290,30,.95],[172,262,-12,1.300],[322,304,24,1.150],[92,398,-30,1.100],[232,404,14,1]].map(([x,y,r,s])=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path fill="#1f7d4d" d="M34-34C50-74 88-72 100-60 88-34 60-22 34-34z"/><path fill="#ffd91f" d="M-66 0C-54-44 38-58 58-10c8 2 12 8 12 12s-6 10-14 10C34 54-52 46-66 0z"/><path fill="#f2b400" d="M-66 0c14 46 100 54 122 12 8 0 14-6 14-10C40 30-30 34-66 0z"/><ellipse cx="-14" cy="-20" rx="24" ry="8" fill="#fff3a6" transform="rotate(-14)"/></g>`).join('')}<text x="20" y="62" font-family="Syne,sans-serif" font-weight="800" font-size="44" fill="#0d3a5c">Citroenen</text><text x="380" y="388" text-anchor="end" font-family="Familjen Grotesk" font-weight="700" font-size="20" fill="#0d3a5c">Odette Marlow</text>`),
+halte:svg(`<path fill="url(#l2)" d="M0 0h400v400H0z"/><circle cx="318" cy="84" r="34" fill="#ffe9c9"/>${[[0,120,92],[92,60,76],[168,150,84],[252,110,70],[322,170,78]].map(([x,y,b],g)=>`<path fill="${['#170a33','#1f0e42'][g%2]}" d="M${x} ${y}h${b}v300h-${b}z"/>${rij(24,i=>(i*7+g*5)%4<2?`<rect x="${x+12+i%3*(b-14)/3}" y="${y+16+(i/3|0)*25}" width="13" height="15" fill="${(i+g)%5?'#ffc45e':'#8fe3ff'}"/>`:'')}`).join('')}<path fill="#0d0620" d="M0 340h400v60H0z"/><rect x="66" y="252" width="270" height="104" rx="16" fill="#e8f25a"/><path fill="#170a33" d="M82 270h50v38H82zM140 270h50v38h-50zM198 270h50v38h-50zM256 270h62v52h-62z"/><g fill="#170a33"><circle cx="122" cy="356" r="19"/><circle cx="284" cy="356" r="19"/></g><text x="84" y="341" font-family="Anton,Impact" font-size="25" fill="#170a33">HALTE</text><text x="20" y="42" font-family="Familjen Grotesk" font-weight="700" font-size="24" fill="#ffe9c9">Nachtbus 44</text>`),
+goud:svg(`<path fill="#f6e3b4" d="M0 0h400v400H0z"/>${['#5b2413','#c4431c','#f0812a','#f8b53a','#f6e3b4'].map((k,i)=>`<path fill="none" stroke="${k}" stroke-width="31" d="M${-20} ${376-i*30}H${150+i*2}C${262-i*8} ${376-i*30} ${240-i*24} ${212-i*30} ${352-i*30} ${190-i*30}V-20"/>`).join('')}<g font-family="Shrikhand,Georgia" fill="#5b2413"><text x="20" y="66" font-size="58">Goud</text><text x="20" y="116" font-size="44">in de goot</text></g><text x="382" y="386" text-anchor="end" font-family="Familjen Grotesk" font-weight="700" font-size="20" fill="#5b2413">Juno Reyes Band</text>`),
+duinen:svg(`<path fill="url(#l3)" d="M0 0h400v400H0z"/><circle cx="120" cy="128" r="50" fill="#fff1dc"/><path fill="#f08a7a" d="M0 236c90-60 150-20 220-34s110-60 180-30v230H0z"/><path fill="#c9507c" d="M0 292c70-20 130-60 210-20s130 0 190-30v160H0z"/><path fill="#7c2f7e" d="M0 330c100-50 170 30 250 10s100-40 150-30v90H0z"/><path fill="#3a1a5c" d="M0 384c80-50 200-40 400-10v26H0z"/><text x="380" y="72" text-anchor="end" font-family="Syne,sans-serif" font-weight="800" font-size="56" fill="#fff1dc">Duinen</text><text x="380" y="100" text-anchor="end" font-family="Familjen Grotesk" font-weight="700" font-size="19" fill="#fff1dc">Kwartzand</text>`),
+getij:svg(`<path fill="#07505a" d="M0 0h400v400H0z"/>${rij(13,i=>`<path fill="${i%2?'#07505a':['#9ff0dc','#5fd3c4','#2fa9a4'][(i/2|0)%3]}" d="M0 ${110+i*24}c60-${46-i*2} 120-${46-i*2} 200 0s140 ${46-i*2} 200 0v300H0z"/>`)}<text x="20" y="78" font-family="Syne,sans-serif" font-weight="800" font-size="70" fill="#e6fff8">Getij</text><text x="382" y="34" text-anchor="end" font-family="Familjen Grotesk" font-weight="700" font-size="19" fill="#e6fff8">Zeeglas</text>`)};
+
+// hoes, artiest, titel, jaar, labels, dagen geleden gedraaid, grond, inkt, vinyl, nummers
+const P=(id,artiest,titel,jaar,labels,dagen,veld,inkt,was,nummers)=>({id,artiest,titel,jaar,labels,dagen,veld,inkt,was,nummers,vorig:null});
+let platen=[
+P('goud','Juno Reyes Band','Goud in de goot',1972,['funk','zaterdagavond'],212,'#f0812a','#3d1409','#ffd34d',['Goud in de goot','Losse veters','Kleingeld','Trap op, trap af','Zeven straten','Morgen misschien']),
+P('costa','Las Palmeras','Costa Lenta',1974,['latin','zomer'],168,'#ff4f8b','#43123f','#ffb04a',['Costa Lenta','Sal y sol','La tarde','Barco azul','Palmera','Último tren']),
+P('systeem','Mono Fabriek','Systeem 7',1983,['elektronisch','zaterdagavond'],35,'#e3241b','#fff8ea','#f5c400',['Start','Raster','Systeem 7','Ponskaart','Signaal','Stop']),
+P('halte','Nachtbus 44','Halte',1994,['triphop','avond'],9,'#e8f25a','#241046','#ff5fa8',['Laatste rit','Natte ruit','Halte','Kwart over drie','Eindpunt']),
+P('citroen','Odette Marlow','Citroenen',1969,['chanson','zondagochtend'],null,'#14623a','#ffe95c','#ffd91f',['Citroenen','Le balcon','Petit café','Linnen','Dimanche','Au revoir, août']),
+P('blauw','Solveig Trio','Blauw uur',1961,['jazz','zondagochtend','avond'],74,'#ff5a3c','#0a1640','#2a5cf0',['Blauw uur','Vijf voor zes','Wals voor Ida','Regen op zink','Laat maar']),
+P('ferry','The Velvet Harbor','Slow Ferry',1967,['soul','zondagochtend'],301,'#f7b5c8','#6a1b4d','#e8443c',['Slow Ferry','Harbor light','Hold the rope','Salt and sugar','Come ashore'])];
+let teVinden=[
+P('duinen','Kwartzand','Duinen',1979,['elektronisch','avond'],null,'#c5a4ff','#3a1a5c','#ff8f7a',['Opkomst','Duinen','Helmgras','Maanlicht']),
+P('getij','Zeeglas','Getij',1986,['ambient','zondagochtend'],null,'#9ff0dc','#07444d','#2fa9a4',['Eb','Vloed','Getij','Doodtij'])];
+
+const bak=$('#bak'), stapel=$('#stapel'), baan=$('#baan'), rustig=matchMedia('(prefers-reduced-motion:reduce)');
+let filter='', lijst=[], kaarten=[], nu=-1, bezig=0;
+
+const geleden=d=>d===null?'Nog nooit':d===0?'Vandaag':d<14?`${d} dagen geleden`:d<60?`${Math.round(d/7)} weken geleden`:`${Math.round(d/30)} maanden geleden`;
+const ster=`<svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="${rij(32,i=>{const a=i*Math.PI/16,q=i%2?43:49;return(i?'L':'M')+(Math.cos(a)*q).toFixed(1)+' '+(Math.sin(a)*q).toFixed(1)})}z"/></svg>`;
+const leus=p=>p.dagen===0?'Draait nu':p.dagen===null?'Nog nooit gedraaid':p.dagen>150?`Al ${Math.round(p.dagen/30)} maanden stil`:'';
+const sticker=p=>leus(p)&&`<div class="sticker">${ster}${leus(p)}</div>`;
+const plek=()=>bak.scrollLeft/(bak.clientWidth||1);
+const naam=p=>p.artiest.replace(/^The /,'');
+
+function tekenChips(){
+  const labels=[...new Set(platen.flatMap(p=>p.labels))].sort();
+  $('#chips').innerHTML=[['','Alles'],['lang','Lang niet gedraaid'],...labels.map(l=>[l,l[0].toUpperCase()+l.slice(1)])]
+    .map(([w,t])=>`<button data-w="${w}" aria-pressed="${w===filter}">${t}</button>`).join('');
+}
+function vulBak(naar){
+  stapel.classList.remove('stil');
+  lijst=platen.filter(p=>!filter||filter==='lang'||p.labels.includes(filter))
+    .sort(filter==='lang'?(a,b)=>(b.dagen??1e9)-(a.dagen??1e9):(a,b)=>naam(a).localeCompare(naam(b),'nl'));
+  baan.style.width=lijst.length*100+'cqw';
+  baan.querySelectorAll('i').forEach(e=>e.remove());
+  baan.insertAdjacentHTML('beforeend',lijst.map((_,i)=>`<i style="left:${i*100}cqw"></i>`).join(''));
+  stapel.innerHTML=lijst.map((p,i)=>`<article class="plaat ${p.dagen===0?'speelt':''}" style="z-index:${lijst.length-i};--was:${p.was};--a-veld:${p.veld};--a-inkt:${p.inkt}"><div class="val" style="animation-delay:${Math.min(i,5)*60}ms"><div class="schuif">
+    <div class="schijf">${hoezen[p.id]}</div>
+    <div class="hoes"><button class="voor" aria-label="Draai de hoes van ${p.titel} om">${hoezen[p.id]}</button>
+    <button class="achter" tabindex="-1" aria-label="Draai de hoes terug"><ul>${p.nummers.map((n,j)=>{const h=Math.ceil(p.nummers.length/2);return`<li><b>${j<h?'A'+(j+1):'B'+(j-h+1)}</b>${n}</li>`}).join('')}</ul><p>${p.labels.join(', ')}</p></button></div>
+    <div class="dim"></div><span class="plakplek">${sticker(p)}</span></div></div></article>`).join('');
+  kaarten=[...stapel.children];
+  bak.scrollLeft=Math.max(0,lijst.findIndex(p=>p.id===naar))*bak.clientWidth;
+  vulMuur(); nu=-1; zet();
+  $('#verras').disabled=lijst.length<2;
+}
+// Elke hoes krijgt zijn plaats uit de scrollstand: weggeveegd naar links, de rest erachter in de bak
+function zet(){
+  if(!bak.clientWidth){const p=lijst[0];if(nu<0)nu=0;$('#kleur').style.background=p.veld;document.body.style.setProperty('--veld',p.veld);document.body.style.setProperty('--inkt',p.inkt);$('#kleur2').style.transform='translateX(130%)';return}
+  const s=plek();
+  kaarten.forEach((k,i)=>{
+    const r=i-s, uit=r<-1.05||r>4;
+    k.style.visibility=uit?'hidden':'visible';
+    if(uit)return;
+    k.style.transform=r<0?`translateX(${r*112}cqw) translateY(${-r*5}%) rotate(${r*11}deg)`:`translateY(${-r*8.5}%) scale(${1-r*.08})`;
+    k.style.opacity=r>3?4-r:1;
+    k.querySelector('.dim').style.opacity=r>0?Math.min(.62,r*.2):0;
+  });
+  const n=lijst.length-1, l=Math.max(0,Math.min(n,Math.floor(s))), f=s-l;
+  $('#kleur').style.background=lijst[l].veld;$('#kleur2').style.background=lijst[Math.min(n,l+1)].veld;
+  $('#kleur2').style.transform=`translateX(${(1-Math.max(0,Math.min(1,f)))*115}%) skewX(-9deg)`;
+  const i=Math.max(0,Math.min(n,Math.round(s)));
+  if(i!==nu){nu=i;toon()}
+}
+function toon(){
+  const p=lijst[nu], st=document.body.style;
+  st.setProperty('--veld',p.veld);st.setProperty('--inkt',p.inkt);
+  kaarten.forEach((k,i)=>{if(i!==nu)k.classList.remove('om');k.inert=i!==nu});
+  $('#tekst').innerHTML=`<h1>${p.titel}</h1><p><span>${p.artiest}, ${p.jaar}</span><span class="wanneer"><svg viewBox="0 0 20 20" role="img" aria-label="Laatst gedraaid"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="5"/></svg><span id="wanneer">${geleden(p.dagen)}</span></span></p>`;
+  $('#lint').textContent=(p.artiest+'  ').repeat(8);rek();
+  knop(p);
+}
+// Kiest de letterbreedte waarbij de titel precies het scherm vult: korte titels breed, lange smal
+function rek(){
+  const h=$('h1'); if(!h||!h.clientWidth)return; h.className='';h.style.animation='none';
+  h.style.width='max-content';const vol=$('#tekst').clientWidth-40, breed=(b,g)=>{h.style.fontStretch=b+'%';h.style.fontSize=g+'px';return h.getBoundingClientRect().width};
+  let a=50,z=150;for(let i=0;i<7;i++){const m=(a+z)/2;breed(m,64)>vol?z=m:a=m}
+  const g=Math.min(76,64*vol/breed(a,64)*.995);h.style.fontSize=g+'px';h.style.width='';
+  if(g<34){h.className='lang';h.style.fontStretch=h.style.fontSize=''}
+  h.style.animation='';
+}
+function vulMuur(){
+  $('#muur').innerHTML=lijst.map((p,i)=>`<button class="tegel ${!i&&lijst.length%2==0?'groot':''}" data-id="${p.id}" aria-label="${p.titel} van ${p.artiest}">${hoezen[p.id]}</button>`).join('')+'<button class="tegel nieuw"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Plaat toevoegen</button>';
+}
+// De hoezen vliegen van de bak naar hun plek op de muur en terug
+function wisselMuur(aan,id){
+  const namen=zet=>lijst.forEach((p,i)=>{const op=$('#app').classList.contains('muur')?$('#muur').children[i]:Math.abs(i-nu)<4&&i>=nu?kaarten[i].querySelector('.voor'):null;if(op)op.style.viewTransitionName=zet?'h-'+p.id:''});
+  const doe=()=>{namen(false);$('#app').classList.toggle('muur',aan);$('#muurknop').setAttribute('aria-pressed',aan);
+    if(!aan){stapel.classList.add('stil');bak.scrollLeft=Math.max(0,lijst.findIndex(p=>p.id===(id||lijst[nu].id)))*bak.clientWidth;zet();rek()}namen(true)};
+  kaarten.forEach(k=>k.classList.remove('om'));
+  if(!document.startViewTransition||rustig.matches){doe();namen(false);return}
+  namen(true);document.startViewTransition(doe).finished.finally(()=>namen(false));
+}
+function knop(p){$('#draai').textContent=p.dagen===0?'Toch niet gedraaid':'Deze draai ik';$('#draai').classList.toggle('aan',p.dagen===0)}
+function rol(doelen){ // bladert zichtbaar langs de hoezen en remt af
+  const mijn=++bezig;
+  if(rustig.matches){bak.scrollLeft=doelen.at(-1)*bak.clientWidth;return}
+  bak.style.scrollSnapType='none';
+  let van=plek(), stap=0, begin=performance.now();
+  const klok=t=>{
+    if(mijn!==bezig)return;
+    const naar=doelen[stap], laatste=stap===doelen.length-1, duur=220+Math.abs(naar-van)*(laatste?190:80);
+    const x=Math.max(0,Math.min(1,(t-begin)/duur)), e=laatste?1-(1-x)**3:x*x*(3-2*x);
+    bak.scrollLeft=(van+(naar-van)*e)*bak.clientWidth;
+    if(x<1)return requestAnimationFrame(klok);
+    if(laatste){bak.style.scrollSnapType='';return}
+    van=naar;stap++;begin=t;requestAnimationFrame(klok);
+  };
+  requestAnimationFrame(klok);
+}
+const stop=()=>{if(bezig){bezig++;bak.style.scrollSnapType=''}};
+
+bak.addEventListener('scroll',zet,{passive:true});
+bak.addEventListener('pointerdown',stop);
+bak.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();rol([Math.max(0,Math.min(lijst.length-1,nu+d))])}});
+stapel.addEventListener('click',e=>{if(e.target.closest('button'))kaarten[nu].classList.toggle('om')});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stop();filter=b.dataset.w===filter?'':b.dataset.w;
+  $('#chips').querySelectorAll('button').forEach(k=>k.setAttribute('aria-pressed',k.dataset.w===filter));vulBak()});
+$('#verras').onclick=()=>{let j=Math.floor(Math.random()*(lijst.length-1));if(j>=nu)j++;const n=lijst.length-1;kaarten[nu].classList.remove('om');rol([nu<n/2?n:0,j])};
+$('#draai').onclick=()=>{const p=lijst[nu],k=kaarten[nu];
+  if(p.dagen===0)p.dagen=p.vorig;else{p.vorig=p.dagen;p.dagen=0}
+  k.classList.remove('om');k.classList.toggle('speelt',p.dagen===0);
+  $('#wanneer').textContent=geleden(p.dagen);k.querySelector('.plakplek').innerHTML=sticker(p);knop(p)};
+$('#muurknop').onclick=()=>wisselMuur(!$('#app').classList.contains('muur'));
+$('#muur').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.id?wisselMuur(false,b.dataset.id):$('#plus').onclick()};
+
+const zoeken=()=>{const q=$('#zoek').value.toLowerCase().trim(), r=teVinden.filter(p=>(p.artiest+' '+p.titel).toLowerCase().includes(q));
+  $('#gevonden').innerHTML=r.map(p=>`<li><button data-id="${p.id}">${hoezen[p.id]}<span><strong>${p.titel}</strong>${p.artiest}, ${p.jaar}</span></button></li>`).join('')||`<li style="padding:18px 0">${teVinden.length?'Niets gevonden.':'Je hebt beide voorbeeldplaten toegevoegd.'}</li>`};
+const blad=open=>{$('#app').classList.toggle('open',open);if(open)$('#sluit').focus({preventScroll:true});else $('#plus').focus({preventScroll:true})};
+$('#plus').onclick=()=>{$('#zoek').value='';zoeken();blad(true)};
+$('#sluit').onclick=$('#doek').onclick=()=>blad(false);
+addEventListener('keydown',e=>{if(e.key==='Escape')blad(false)});
+$('#zoek').oninput=zoeken;
+$('#gevonden').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=teVinden.find(x=>x.id===b.dataset.id);
+  teVinden=teVinden.filter(x=>x!==p);platen.push(p);filter='';blad(false);$('#app').classList.remove('muur');$('#muurknop').setAttribute('aria-pressed',false);tekenChips();vulBak(p.id)};
+
+const maat=new ResizeObserver(()=>{if(nu>=0&&bak.clientWidth){rek();bak.scrollLeft=nu*bak.clientWidth;zet()}});
+tekenChips();vulBak('blauw');maat.observe(bak);document.fonts?.ready.then(rek);
+}
+</script>
+</body>
+</html>
