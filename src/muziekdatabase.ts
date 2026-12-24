@@ -1,6 +1,8 @@
 import type { Hoes, Nummer } from './types'
 
 const MUSICBRAINZ = 'https://musicbrainz.org/ws/2'
+/** Bij drukte is gemeten dat ongeveer de helft van de verzoeken wordt geweigerd. */
+const POGINGEN = 6
 const HOEZEN = 'https://coverartarchive.org/release-group'
 
 export interface Zoekresultaat {
@@ -51,12 +53,37 @@ export function maakZoekvraag(tekst: string): string {
 }
 
 /** Eerst vinyl, daarbinnen de oudste. Uitgaven zonder datum komen achteraan. */
-export function kiesUitgave(uitgaven: Uitgave[]): Uitgave | undefined {
+export function sorteerUitgaven(uitgaven: Uitgave[]): Uitgave[] {
   const opVinyl = (uitgave: Uitgave) => uitgave.media?.some((deel) => /vinyl/i.test(deel.format ?? '')) ?? false
   return [...uitgaven].sort((a, b) => {
     if (opVinyl(a) !== opVinyl(b)) return opVinyl(a) ? -1 : 1
     return (a.date || '9999').localeCompare(b.date || '9999')
-  })[0]
+  })
+}
+
+/** Alleen letters en cijfers, zonder accenten en lidwoord vooraan, om schrijfwijzen te vergelijken. */
+function kaal(tekst: string): string {
+  return tekst
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/^\s*(the|de|het)\s+/, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
+}
+
+/** Nummers bij een plaat, ook als die zelf is ingevoerd. Leeg als het album niet zeker te herkennen is. */
+export async function zoekNummers(
+  database: Pick<Muziekdatabase, 'zoek' | 'haalNummers'>,
+  plaat: { artiest: string; titel: string; musicbrainzId?: string },
+): Promise<Nummer[]> {
+  if (plaat.musicbrainzId) return database.haalNummers(plaat.musicbrainzId)
+  const artiest = kaal(plaat.artiest)
+  const passend = (await database.zoek(`${plaat.artiest} ${plaat.titel}`)).filter((gevonden) => {
+    const naam = kaal(gevonden.artiest)
+    return kaal(gevonden.titel) === kaal(plaat.titel) && (naam.includes(artiest) || artiest.includes(naam))
+  })
+  // Een single heet vaak hetzelfde als het album.
+  const album = passend.find((gevonden) => gevonden.soort === 'Album') ?? passend[0]
+  return album ? database.haalNummers(album.musicbrainzId) : []
 }
 
 export function maakMuziekdatabase(
@@ -66,16 +93,31 @@ export function maakMuziekdatabase(
   let volgendeBeurt = 0
 
   /** MusicBrainz staat één verzoek per seconde toe. */
-  async function vraag<T>(pad: string, velden: Record<string, string>): Promise<T> {
+  async function wachtOpBeurt() {
     const nu = Date.now()
     const start = Math.max(nu, volgendeBeurt)
     volgendeBeurt = start + tussenpoos
     if (start > nu) await new Promise((klaar) => setTimeout(klaar, start - nu))
-    const antwoord = await haal(`${MUSICBRAINZ}/${pad}?${new URLSearchParams({ ...velden, fmt: 'json' })}`, {
-      signal: AbortSignal.timeout(15_000),
-    })
-    if (!antwoord.ok) throw new Error(`MusicBrainz antwoordde met ${antwoord.status}`)
-    return antwoord.json()
+  }
+
+  /** Bij drukte weigert MusicBrainz soms een verzoek; even later lukt het meestal wel. */
+  async function vraag<T>(pad: string, velden: Record<string, string>): Promise<T> {
+    const adres = `${MUSICBRAINZ}/${pad}?${new URLSearchParams({ ...velden, fmt: 'json' })}`
+    for (let poging = 0; ; poging++) {
+      await wachtOpBeurt()
+      const laatste = poging === POGINGEN - 1
+      let antwoord: Response
+      try {
+        antwoord = await haal(adres, { signal: AbortSignal.timeout(15_000) })
+      } catch (fout) {
+        // Alleen een verbroken verbinding is het proberen waard, en niet als het internet weg is.
+        if (laatste || navigator.onLine === false || !(fout instanceof TypeError)) throw fout
+        continue
+      }
+      if (antwoord.ok) return antwoord.json()
+      if (laatste || (antwoord.status !== 429 && antwoord.status < 500))
+        throw new Error(`MusicBrainz antwoordde met ${antwoord.status}`)
+    }
   }
 
   return {
@@ -98,12 +140,15 @@ export function maakMuziekdatabase(
         inc: 'media',
         limit: '100',
       })
-      const gekozen = kiesUitgave(lijst.releases)
-      if (!gekozen) return []
-      const uitgave = await vraag<Uitgave>(`release/${gekozen.id}`, { inc: 'recordings' })
-      return (uitgave.media ?? []).flatMap((deel) =>
-        (deel.tracks ?? []).map((nummer) => ({ positie: nummer.number, titel: nummer.title })),
-      )
+      // Niet elke uitgave heeft een nummerlijst.
+      for (const { id } of sorteerUitgaven(lijst.releases).slice(0, 3)) {
+        const uitgave = await vraag<Uitgave>(`release/${id}`, { inc: 'recordings' })
+        const nummers = (uitgave.media ?? []).flatMap((deel) =>
+          (deel.tracks ?? []).map((nummer) => ({ positie: nummer.number, titel: nummer.title })),
+        )
+        if (nummers.length) return nummers
+      }
+      return []
     },
 
     async haalGenre(musicbrainzId) {

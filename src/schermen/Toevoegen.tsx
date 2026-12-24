@@ -71,6 +71,7 @@ export function Toevoegen({ platen, database, onOpslaan }: Props) {
     return (
       <Plaatformulier
         {...invulling}
+        database={database}
         bestaandeLabels={alleLabels(platen)}
         isDubbel={(artiest, titel) => isDubbel(platen, artiest, titel)}
         onOpslaan={onOpslaan}

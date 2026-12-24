@@ -15,6 +15,7 @@ const CORS = { 'access-control-allow-origin': '*' }
 const ALBUMS = [
   { id: 'costa', title: 'Costa Lenta', jaar: '1974-05-02', artiest: 'Las Palmeras' },
   { id: 'blauw', title: 'Blauw uur', jaar: '1961', artiest: 'Solveig Trio' },
+  { id: 'ferry', title: 'Slow Ferry', jaar: '1978', artiest: 'The Velvet Harbor' },
 ]
 
 async function nepMuziekdatabase(context) {
@@ -63,14 +64,13 @@ async function wachtOpServer() {
 
 /** Reservekopie met drie platen, in dezelfde vorm als de app hem maakt. */
 function beginkopie() {
-  const platen = [...ALBUMS, { id: 'ferry', title: 'Slow Ferry', jaar: '1978', artiest: 'The Velvet Harbor' }]
   return Buffer.from(
     JSON.stringify({
       app: 'platenkast',
       versie: 1,
       gemaaktOp: '2026-12-01T00:00:00.000Z',
       draaibeurten: [],
-      platen: platen.map(({ id, title, jaar, artiest }) => ({
+      platen: ALBUMS.map(({ id, title, jaar, artiest }) => ({
         id,
         artiest,
         titel: title,
@@ -143,6 +143,9 @@ async function bladeren(browser) {
     .getByRole('dialog')
     .getByAltText(/Hoes van Slow Ferry/)
     .waitFor()
+  await knop('Nummers ophalen').click()
+  await page.getByLabel('Titel van nummer 4').waitFor()
+  assert.equal(await page.getByLabel('Titel van nummer 1').inputValue(), 'Eerste nummer')
   await knop('Opslaan').click()
   await kop('Slow Ferry')
   await page.getByRole('dialog').waitFor({ state: 'detached' })

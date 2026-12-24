@@ -109,6 +109,7 @@ export function App({ opslag, database }: { opslag: Opslag; database: Muziekdata
           <PlaatScherm
             plaat={plaat}
             collectie={collectie}
+            database={database}
             onWijzig={(invoer) => acties.wijzig(plaat, invoer)}
             onVerwijder={() => probeer(acties.verwijder(plaat.id), sluit)}
             onVerwijderDraaibeurt={(id) => probeer(acties.verwijderDraaibeurt(id))}

@@ -1,11 +1,13 @@
 import { type FormEvent, useState } from 'react'
 import { verklein } from '../afbeelding'
 import { normaliseerLabels } from '../kiezen'
+import { type Muziekdatabase, zoekNummers } from '../muziekdatabase'
 import type { Nummer, PlaatInvoer } from '../types'
 import { Hoesbeeld } from './Hoesbeeld'
 import { Labelkeuze } from './Labelkeuze'
 
 interface Props {
+  database: Muziekdatabase
   begin: PlaatInvoer
   bestaandeLabels: string[]
   genreVoorstel?: string
@@ -17,7 +19,7 @@ interface Props {
 }
 
 export function Plaatformulier(props: Props) {
-  const { begin, bestaandeLabels, genreVoorstel, opmerking, isDubbel, onOpslaan, onAnnuleer } = props
+  const { database, begin, bestaandeLabels, genreVoorstel, opmerking, isDubbel, onOpslaan, onAnnuleer } = props
   const [artiest, setArtiest] = useState(begin.artiest)
   const [titel, setTitel] = useState(begin.titel)
   const [jaar, setJaar] = useState(begin.jaar?.toString() ?? '')
@@ -28,12 +30,27 @@ export function Plaatformulier(props: Props) {
   /** Artiest en titel waarvoor de waarschuwing al getoond is. */
   const [gewaarschuwd, setGewaarschuwd] = useState<string>()
   const [bezig, setBezig] = useState(false)
+  const [haaltOp, setHaaltOp] = useState(false)
 
   const sleutel = `${artiest.trim()}\n${titel.trim()}`
   const tochOpslaan = gewaarschuwd === sleutel
 
   function wijzigNummer(plek: number, velden: Partial<Nummer>) {
     setNummers(nummers.map((nummer, i) => (i === plek ? { ...nummer, ...velden } : nummer)))
+  }
+
+  async function haalNummersOp() {
+    if (!artiest.trim() || !titel.trim()) return setMelding('Vul eerst een artiest en een titel in.')
+    setHaaltOp(true)
+    setMelding(undefined)
+    try {
+      const gevonden = await zoekNummers(database, { artiest, titel, musicbrainzId: begin.musicbrainzId })
+      if (gevonden.length) setNummers(gevonden)
+      else setMelding('Geen nummers gevonden. Controleer of de artiest en de titel goed gespeld zijn.')
+    } catch {
+      setMelding('Het ophalen van de nummers is niet gelukt. Probeer het zo nog eens.')
+    }
+    setHaaltOp(false)
   }
 
   async function kiesFoto(bestand: File | undefined) {
@@ -121,6 +138,11 @@ export function Plaatformulier(props: Props) {
             </button>
           </div>
         ))}
+        {!nummers.some((nummer) => nummer.titel.trim()) && (
+          <button type="button" disabled={haaltOp} onClick={haalNummersOp}>
+            {haaltOp ? 'Nummers zoeken…' : 'Nummers ophalen'}
+          </button>
+        )}
         <button type="button" onClick={() => setNummers([...nummers, { positie: '', titel: '' }])}>
           Nummer toevoegen
         </button>

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { kiesUitgave, maakMuziekdatabase, maakZoekvraag } from '../src/muziekdatabase'
+import { maakMuziekdatabase, maakZoekvraag, sorteerUitgaven, zoekNummers } from '../src/muziekdatabase'
 
 afterEach(() => vi.useRealTimers())
 
@@ -67,16 +67,14 @@ test('zoeken faalt als MusicBrainz een fout geeft', async () => {
   await expect(maakMuziekdatabase(haal, 0).zoek('x')).rejects.toThrow('503')
 })
 
-test('kiesUitgave neemt de oudste vinyluitgave', () => {
+test('sorteerUitgaven zet de oudste vinyluitgave vooraan', () => {
   const uitgaven = [
     { id: 'cd', date: '1950', media: [{ format: 'CD' }] },
     { id: 'zonder datum', media: [{ format: 'Vinyl' }] },
     { id: 'later', date: '1997', media: [{ format: '12" Vinyl' }] },
     { id: 'eerst', date: '1959-08-17', media: [{ format: '12" Vinyl' }] },
   ]
-  expect(kiesUitgave(uitgaven)?.id).toBe('eerst')
-  expect(kiesUitgave([uitgaven[0]])?.id).toBe('cd')
-  expect(kiesUitgave([])).toBeUndefined()
+  expect(sorteerUitgaven(uitgaven).map((uitgave) => uitgave.id)).toEqual(['eerst', 'later', 'zonder datum', 'cd'])
 })
 
 test('haalNummers leest alle platen van de gekozen uitgave', async () => {
@@ -136,4 +134,89 @@ test('verzoeken aan MusicBrainz gaan met een tussenpoos de deur uit', async () =
   await vi.advanceTimersByTimeAsync(1100)
   expect(adressen).toHaveLength(3)
   await klaar
+})
+
+test('haalNummers neemt de volgende uitgave als de eerste geen nummers heeft', async () => {
+  const { haal } = nepInternet({
+    'release?': () =>
+      Response.json({
+        releases: [
+          { id: 'leeg', date: '1970', media: [{ format: '12" Vinyl' }] },
+          { id: 'vol', date: '1980', media: [{ format: '12" Vinyl' }] },
+        ],
+      }),
+    'release/leeg?': () => Response.json({ id: 'leeg', media: [{}] }),
+    'release/vol?': () => Response.json({ id: 'vol', media: [{ tracks: [{ number: 'A1', title: 'Een' }] }] }),
+  })
+  expect(await maakMuziekdatabase(haal, 0).haalNummers('rg1')).toEqual([{ positie: 'A1', titel: 'Een' }])
+})
+
+test('een geweigerd of afgebroken verzoek wordt opnieuw geprobeerd', async () => {
+  const antwoorden = [
+    () => new Response('', { status: 503 }),
+    () => {
+      throw new TypeError('Load failed')
+    },
+    () => Response.json({ genres: [{ name: 'soul', count: 1 }] }),
+  ]
+  const { haal, adressen } = nepInternet({ 'release-group/': () => antwoorden.shift()!() })
+  expect(await maakMuziekdatabase(haal, 0).haalGenre('rg1')).toBe('soul')
+  expect(adressen).toHaveLength(3)
+})
+
+test('een onbekend album wordt niet opnieuw geprobeerd', async () => {
+  const { haal, adressen } = nepInternet({ 'release-group/': () => new Response('', { status: 404 }) })
+  await expect(maakMuziekdatabase(haal, 0).haalGenre('rg1')).rejects.toThrow('404')
+  expect(adressen).toHaveLength(1)
+})
+
+test('zoekNummers vindt een zelf ingevoerde plaat, ook met andere schrijfwijze', async () => {
+  const nummers = [{ positie: 'A1', titel: 'Een' }]
+  const database = {
+    zoek: async () => [
+      { musicbrainzId: 'ander', artiest: 'Beatles Tribute', titel: 'Abbey Road Live' },
+      { musicbrainzId: 'goed', artiest: 'The Beatles', titel: 'Abbey Road' },
+    ],
+    haalNummers: async (id: string) => (id === 'goed' ? nummers : []),
+  }
+  expect(await zoekNummers(database, { artiest: 'beatles', titel: 'abbey road!' })).toEqual(nummers)
+  expect(await zoekNummers(database, { artiest: 'Queen', titel: 'Abbey Road' })).toEqual([])
+  expect(await zoekNummers(database, { artiest: 'x', titel: 'y', musicbrainzId: 'goed' })).toEqual(nummers)
+})
+
+test('zoekNummers kiest het album en niet de single met dezelfde naam', async () => {
+  const gevonden = { artiest: 'Amy Winehouse', titel: 'Back to Black' }
+  const haalNummers = vi.fn(async () => [])
+  await zoekNummers(
+    {
+      zoek: async () => [
+        { ...gevonden, musicbrainzId: 'single', soort: 'Single' },
+        { ...gevonden, musicbrainzId: 'album', soort: 'Album' },
+      ],
+      haalNummers,
+    },
+    gevonden,
+  )
+  expect(haalNummers).toHaveBeenCalledWith('album')
+})
+
+test('ook na vijf weigeringen lukt het nog', async () => {
+  let keer = 0
+  const { haal } = nepInternet({
+    'release-group/': () => (++keer < 6 ? new Response('', { status: 503 }) : Response.json({ genres: [] })),
+  })
+  await maakMuziekdatabase(haal, 0).haalGenre('rg1')
+  expect(keer).toBe(6)
+})
+
+test('zonder internet volgt de fout meteen', async () => {
+  vi.stubGlobal('navigator', { onLine: false })
+  const { haal, adressen } = nepInternet({
+    'release-group/': () => {
+      throw new TypeError('Load failed')
+    },
+  })
+  await expect(maakMuziekdatabase(haal, 0).haalGenre('rg1')).rejects.toThrow('Load failed')
+  expect(adressen).toHaveLength(1)
+  vi.unstubAllGlobals()
 })

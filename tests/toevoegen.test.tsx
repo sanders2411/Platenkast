@@ -124,3 +124,23 @@ test('mislukt opslaan houdt het ingevulde in beeld', async () => {
   expect((await screen.findByRole('alert')).textContent).toContain('Opslaan is niet gelukt')
   expect(screen.getByLabelText<HTMLInputElement>('Titel').value).toBe('Pastel Blues')
 })
+
+test('nummers zijn op te halen bij een zelf ingevoerde plaat', async () => {
+  const onOpslaan = toon()
+  await vulZelfIn('miles davis', 'kind of blue')
+  await userEvent.click(knop('Nummers ophalen'))
+  expect((await screen.findByLabelText<HTMLInputElement>('Titel van nummer 1')).value).toBe('So What')
+  expect(screen.queryByRole('button', { name: 'Nummers ophalen' })).toBeNull()
+  await userEvent.click(knop('Opslaan'))
+  expect(onOpslaan).toHaveBeenCalledWith(expect.objectContaining({ nummers: [{ positie: 'A1', titel: 'So What' }] }))
+})
+
+test('niet gevonden nummers en een storing krijgen elk een eigen melding', async () => {
+  const haalNummers = vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('storing'))
+  toon({ haalNummers })
+  await vulZelfIn('Miles Davis', 'Kind of Blue')
+  await userEvent.click(knop('Nummers ophalen'))
+  expect((await screen.findByRole('alert')).textContent).toContain('Geen nummers gevonden')
+  await userEvent.click(knop('Nummers ophalen'))
+  await vi.waitFor(() => expect(screen.getByRole('alert').textContent).toContain('niet gelukt'))
+})

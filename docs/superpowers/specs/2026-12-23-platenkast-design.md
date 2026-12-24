@@ -53,6 +53,9 @@ De knop linksboven wisselt tussen de bak en een muur met alle hoezen binnen het 
 
 ### Toevoegen
 
+- **Nummers ophalen:** staat er nog geen nummer in het formulier, dan haalt deze knop ze alsnog op, ook bij een zelf ingevoerde of eerder bewaarde plaat. De app neemt alleen nummers over van een album waarvan titel en artiest overeenkomen.
+- MusicBrainz weigert bij drukte veel verzoeken. De app probeert een verzoek daarom tot zes keer.
+
 1. De gebruiker typt artiest, album of beide en ziet resultaten met hoes, artiest, titel en jaar.
 2. Na het kiezen haalt de app de nummers, het genre en de hoes op.
 3. De gebruiker kiest labels: bestaande, nieuwe of het voorgestelde genre. Een voorstel wordt pas een label als de gebruiker het aantikt.
