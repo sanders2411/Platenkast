@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toonDatum } from '../datum'
 import { alleLabels, isDubbel } from '../kiezen'
+import type { Discogs } from '../discogs'
 import type { Muziekdatabase } from '../muziekdatabase'
 import type { Collectie, Plaat, PlaatInvoer } from '../types'
 import { Hoesbeeld } from './Hoesbeeld'
@@ -10,12 +11,21 @@ interface Props {
   plaat: Plaat
   collectie: Collectie
   database: Muziekdatabase
+  discogs: Discogs
   onWijzig(invoer: PlaatInvoer): Promise<unknown>
   onVerwijder(): void
   onVerwijderDraaibeurt(id: string): void
 }
 
-export function PlaatScherm({ plaat, collectie, database, onWijzig, onVerwijder, onVerwijderDraaibeurt }: Props) {
+export function PlaatScherm({
+  plaat,
+  collectie,
+  database,
+  discogs,
+  onWijzig,
+  onVerwijder,
+  onVerwijderDraaibeurt,
+}: Props) {
   const [stand, setStand] = useState<'bekijken' | 'aanpassen' | 'verwijderen'>('bekijken')
   const beurten = collectie.draaibeurten
     .filter((beurt) => beurt.plaatId === plaat.id)
@@ -26,6 +36,7 @@ export function PlaatScherm({ plaat, collectie, database, onWijzig, onVerwijder,
     return (
       <Plaatformulier
         database={database}
+        discogs={discogs}
         begin={plaat}
         bestaandeLabels={alleLabels(collectie.platen)}
         isDubbel={(artiest, titel) => isDubbel(andere, artiest, titel)}

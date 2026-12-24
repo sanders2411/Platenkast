@@ -54,6 +54,7 @@ De knop linksboven wisselt tussen de bak en een muur met alle hoezen binnen het 
 ### Toevoegen
 
 - **Nummers ophalen:** staat er nog geen nummer in het formulier, dan haalt deze knop ze alsnog op, ook bij een zelf ingevoerde of eerder bewaarde plaat. De app neemt alleen nummers over van een album waarvan titel en artiest overeenkomen.
+- **Discogs:** heeft de gebruiker bij Instellingen een persoonlijke Discogs-code ingevuld, dan zoekt de app daar vanzelf als MusicBrainz niets vindt, en anders via een knop. De code staat alleen in `localStorage` en nooit in de reservekopie. Hoezen van Discogs worden getoond maar niet bewaard, omdat de voorwaarden dat niet toestaan; de gebruiker maakt zelf een foto.
 - MusicBrainz weigert bij drukte veel verzoeken. De app probeert een verzoek daarom tot zes keer.
 
 1. De gebruiker typt artiest, album of beide en ziet resultaten met hoes, artiest, titel en jaar.

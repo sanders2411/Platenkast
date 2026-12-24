@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useCollectie } from './collectie'
+import type { Discogs } from './discogs'
 import type { Muziekdatabase } from './muziekdatabase'
 import type { Opslag } from './opslag'
 import { herinneringNodig } from './reservekopie'
@@ -12,7 +13,13 @@ import { Welkom } from './schermen/Welkom'
 
 type Open = { naam: 'toevoegen' | 'instellingen' } | { naam: 'plaat'; id: string }
 
-export function App({ opslag, database }: { opslag: Opslag; database: Muziekdatabase }) {
+interface Props {
+  opslag: Opslag
+  database: Muziekdatabase
+  discogs: Discogs
+}
+
+export function App({ opslag, database, discogs }: Props) {
   const { collectie, laadfout, acties } = useCollectie(opslag)
   const [open, setOpen] = useState<Open>()
   const [stand, setStand] = useState<Bladerstand>(BEGINSTAND)
@@ -89,6 +96,7 @@ export function App({ opslag, database }: { opslag: Opslag; database: Muziekdata
           <Toevoegen
             platen={collectie.platen}
             database={database}
+            discogs={discogs}
             onOpslaan={async (invoer) => {
               const nieuw = await acties.voegToe(invoer)
               // Zonder filter, anders kan de nieuwe plaat buiten beeld vallen.
@@ -100,7 +108,12 @@ export function App({ opslag, database }: { opslag: Opslag; database: Muziekdata
       )}
       {open?.naam === 'instellingen' && (
         <Blad titel="Instellingen" onSluit={sluit}>
-          <InstellingenScherm collectie={collectie} onKopieGemaakt={acties.kopieGemaakt} onZetTerug={acties.zetTerug} />
+          <InstellingenScherm
+            discogs={discogs}
+            collectie={collectie}
+            onKopieGemaakt={acties.kopieGemaakt}
+            onZetTerug={acties.zetTerug}
+          />
         </Blad>
       )}
       {plaat && (
@@ -110,6 +123,7 @@ export function App({ opslag, database }: { opslag: Opslag; database: Muziekdata
             plaat={plaat}
             collectie={collectie}
             database={database}
+            discogs={discogs}
             onWijzig={(invoer) => acties.wijzig(plaat, invoer)}
             onVerwijder={() => probeer(acties.verwijder(plaat.id), sluit)}
             onVerwijderDraaibeurt={(id) => probeer(acties.verwijderDraaibeurt(id))}

@@ -875,6 +875,10 @@ legend {
   color: var(--inkt);
 }
 
+.blad a {
+  color: inherit;
+}
+
 .zacht {
   opacity: 0.8;
 }
@@ -1042,6 +1046,7 @@ legend {
   font-size: 1.05rem;
 }
 
+.blad ol,
 .welkomtekst ol {
   margin: 0;
   padding-left: 22px;

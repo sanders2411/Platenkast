@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { maakDiscogs } from './discogs'
 import { staatOpBeginscherm } from './installatie'
 import { maakMuziekdatabase } from './muziekdatabase'
 import { maakOpslag } from './opslag'
@@ -16,7 +17,7 @@ if (import.meta.env.DEV || staatOpBeginscherm(window)) {
   navigator.storage?.persist?.().catch(() => {})
   wortel.render(
     <StrictMode>
-      <App opslag={maakOpslag()} database={maakMuziekdatabase()} />
+      <App opslag={maakOpslag()} database={maakMuziekdatabase()} discogs={maakDiscogs()} />
     </StrictMode>,
   )
 } else {

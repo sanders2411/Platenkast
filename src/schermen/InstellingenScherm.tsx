@@ -2,9 +2,12 @@ import { type ChangeEvent, useState } from 'react'
 import { kalenderdag, toonDatum } from '../datum'
 import { deelBestand } from '../delen'
 import { type Kopie, KopieFout, leesKopie, maakKopie } from '../reservekopie'
+import type { Discogs } from '../discogs'
 import type { Collectie } from '../types'
+import { Discogscode } from './Discogscode'
 
 interface Props {
+  discogs: Discogs
   collectie: Collectie
   onKopieGemaakt(): Promise<unknown>
   onZetTerug(kopie: Kopie): Promise<unknown>
@@ -13,7 +16,7 @@ interface Props {
 const aantalPlaten = (aantal: number) => (aantal === 1 ? '1 plaat' : `${aantal} platen`)
 const dag = (moment: string) => toonDatum(kalenderdag(new Date(moment)))
 
-export function InstellingenScherm({ collectie, onKopieGemaakt, onZetTerug }: Props) {
+export function InstellingenScherm({ discogs, collectie, onKopieGemaakt, onZetTerug }: Props) {
   const [gekozen, setGekozen] = useState<Kopie>()
   const [melding, setMelding] = useState<string>()
   const { platen, draaibeurten, instellingen } = collectie
@@ -96,6 +99,7 @@ export function InstellingenScherm({ collectie, onKopieGemaakt, onZetTerug }: Pr
           {melding}
         </p>
       )}
+      <Discogscode discogs={discogs} />
     </>
   )
 }

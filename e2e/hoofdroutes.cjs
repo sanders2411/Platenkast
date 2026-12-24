@@ -46,6 +46,34 @@ async function nepMuziekdatabase(context) {
     const id = new URL(route.request().url()).pathname.split('/')[2]
     return route.fulfill({ body: readFileSync(hoes(id)), contentType: 'image/jpeg', headers: CORS })
   })
+  await context.route('https://api.discogs.com/**', (route) => {
+    const verzoek = route.request()
+    const headers = { ...CORS, 'access-control-allow-headers': 'authorization' }
+    if (verzoek.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (verzoek.headers().authorization !== 'Discogs token=goede-code')
+      return route.fulfill({ status: 401, json: { message: 'Invalid consumer token.' }, headers })
+    if (verzoek.url().includes('/releases/'))
+      return route.fulfill({
+        headers,
+        json: {
+          title: 'Halte',
+          artists: [{ name: 'Nachtbus 44', join: '' }],
+          styles: ['Punk'],
+          tracklist: [{ type_: 'track', position: 'A1', title: 'Laatste rit' }],
+        },
+      })
+    const treffer = {
+      id: 7,
+      master_id: 0,
+      title: 'Nachtbus 44 - Halte',
+      year: '1983',
+      thumb: 'https://i.discogs.com/h.jpg',
+    }
+    return route.fulfill({ headers, json: { results: [treffer] } })
+  })
+  await context.route('https://i.discogs.com/**', (route) =>
+    route.fulfill({ body: readFileSync(hoes('halte')), contentType: 'image/jpeg' }),
+  )
 }
 
 async function wachtOpServer() {
@@ -292,6 +320,42 @@ async function beheer(browser) {
   assert.deepEqual(fouten, [])
 }
 
+async function discogs(browser) {
+  const { page, fouten, knop, kop, foto, rust } = await openApp(browser)
+  await knop('Reservekopie terugzetten').click()
+  await page.getByLabel('Discogs-code').fill('foute-code')
+  await knop('Discogs aanzetten').click()
+  await page.getByText('Discogs accepteert deze code niet').waitFor()
+  await rust()
+  await page.getByRole('alert').scrollIntoViewIfNeeded()
+  await foto('10-discogs-instellen')
+  await page.getByLabel('Discogs-code').fill('goede-code')
+  await knop('Discogs aanzetten').click()
+  await page.getByText('Discogs staat aan').waitFor()
+  await knop('Sluit').click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+
+  await knop('Eerste plaat toevoegen').click()
+  await page.getByLabel('Artiest of album').fill('nachtbus')
+  await knop('Zoeken').click()
+  await page.getByText('Gevonden in Discogs').waitFor()
+  await rust()
+  await foto('11-discogs-zoeken')
+  await page.getByRole('button', { name: /Halte/ }).click()
+  await page.getByText('Maak hieronder zelf een foto').waitFor()
+  assert.equal(await page.getByLabel('Titel van nummer 1').inputValue(), 'Laatste rit')
+  await rust()
+  await foto('12-discogs-formulier')
+  await knop('Opslaan').click()
+  await kop('Halte')
+  console.log('ok  Discogs instellen, zoeken en toevoegen')
+  // De geweigerde code geeft in de browser ook zelf een regel.
+  assert.deepEqual(
+    fouten.filter((fout) => !fout.includes('401')),
+    [],
+  )
+}
+
 async function main() {
   mkdirSync(MAP, { recursive: true })
   const vite = join(__dirname, '../node_modules/vite/bin/vite.js')
@@ -302,9 +366,14 @@ async function main() {
   try {
     await wachtOpServer()
     // De delen staan los van elkaar en lopen tegelijk, elk met een eigen opslag.
-    const uitslagen = await Promise.allSettled([installatie(browser), bladeren(browser), beheer(browser)])
+    const uitslagen = await Promise.allSettled([
+      installatie(browser),
+      bladeren(browser),
+      beheer(browser),
+      discogs(browser),
+    ])
     const mislukt = uitslagen.filter((uitslag) => uitslag.status === 'rejected').map((uitslag) => uitslag.reason)
-    if (mislukt.length) throw new AggregateError(mislukt, `${mislukt.length} van de 3 delen mislukt`)
+    if (mislukt.length) throw new AggregateError(mislukt, `${mislukt.length} van de 4 delen mislukt`)
   } finally {
     await browser.close()
     server.kill()

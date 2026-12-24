@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { verklein } from '../afbeelding'
+import type { Discogs } from '../discogs'
 import { normaliseerLabels } from '../kiezen'
 import { type Muziekdatabase, zoekNummers } from '../muziekdatabase'
 import type { Nummer, PlaatInvoer } from '../types'
@@ -8,6 +9,7 @@ import { Labelkeuze } from './Labelkeuze'
 
 interface Props {
   database: Muziekdatabase
+  discogs: Discogs
   begin: PlaatInvoer
   bestaandeLabels: string[]
   genreVoorstel?: string
@@ -19,7 +21,7 @@ interface Props {
 }
 
 export function Plaatformulier(props: Props) {
-  const { database, begin, bestaandeLabels, genreVoorstel, opmerking, isDubbel, onOpslaan, onAnnuleer } = props
+  const { database, discogs, begin, bestaandeLabels, genreVoorstel, opmerking, isDubbel, onOpslaan, onAnnuleer } = props
   const [artiest, setArtiest] = useState(begin.artiest)
   const [titel, setTitel] = useState(begin.titel)
   const [jaar, setJaar] = useState(begin.jaar?.toString() ?? '')
@@ -44,7 +46,7 @@ export function Plaatformulier(props: Props) {
     setHaaltOp(true)
     setMelding(undefined)
     try {
-      const gevonden = await zoekNummers(database, { artiest, titel, musicbrainzId: begin.musicbrainzId })
+      const gevonden = await zoekNummers(database, { artiest, titel, musicbrainzId: begin.musicbrainzId }, discogs)
       if (gevonden.length) setNummers(gevonden)
       else setMelding('Geen nummers gevonden. Controleer of de artiest en de titel goed gespeld zijn.')
     } catch {

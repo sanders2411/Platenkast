@@ -1,3 +1,4 @@
+import type { Discogs } from './discogs'
 import type { Hoes, Nummer } from './types'
 
 const MUSICBRAINZ = 'https://musicbrainz.org/ws/2'
@@ -70,20 +71,47 @@ function kaal(tekst: string): string {
     .replace(/[^\p{L}\p{N}]/gu, '')
 }
 
-/** Nummers bij een plaat, ook als die zelf is ingevoerd. Leeg als het album niet zeker te herkennen is. */
-export async function zoekNummers(
-  database: Pick<Muziekdatabase, 'zoek' | 'haalNummers'>,
-  plaat: { artiest: string; titel: string; musicbrainzId?: string },
-): Promise<Nummer[]> {
-  if (plaat.musicbrainzId) return database.haalNummers(plaat.musicbrainzId)
+interface Beschrijving {
+  artiest: string
+  titel: string
+}
+
+function hoortBij(plaat: Beschrijving) {
   const artiest = kaal(plaat.artiest)
-  const passend = (await database.zoek(`${plaat.artiest} ${plaat.titel}`)).filter((gevonden) => {
+  return (gevonden: Beschrijving) => {
     const naam = kaal(gevonden.artiest)
     return kaal(gevonden.titel) === kaal(plaat.titel) && (naam.includes(artiest) || artiest.includes(naam))
-  })
+  }
+}
+
+async function nummersUitMusicBrainz(
+  database: Pick<Muziekdatabase, 'zoek' | 'haalNummers'>,
+  plaat: Beschrijving & { musicbrainzId?: string },
+): Promise<Nummer[]> {
+  if (plaat.musicbrainzId) return database.haalNummers(plaat.musicbrainzId)
+  const passend = (await database.zoek(`${plaat.artiest} ${plaat.titel}`)).filter(hoortBij(plaat))
   // Een single heet vaak hetzelfde als het album.
   const album = passend.find((gevonden) => gevonden.soort === 'Album') ?? passend[0]
   return album ? database.haalNummers(album.musicbrainzId) : []
+}
+
+/**
+ * Nummers bij een plaat, ook als die zelf is ingevoerd. Discogs springt bij als MusicBrainz niets heeft.
+ * Leeg als het album niet zeker te herkennen is.
+ */
+export async function zoekNummers(
+  database: Pick<Muziekdatabase, 'zoek' | 'haalNummers'>,
+  plaat: Beschrijving & { musicbrainzId?: string },
+  discogs?: Pick<Discogs, 'ingesteld' | 'zoek' | 'haalPlaat'>,
+): Promise<Nummer[]> {
+  const [eerste] = await Promise.allSettled([nummersUitMusicBrainz(database, plaat)])
+  if (eerste.status === 'fulfilled' && eerste.value.length) return eerste.value
+  if (discogs?.ingesteld()) {
+    const album = (await discogs.zoek(`${plaat.artiest} ${plaat.titel}`)).find(hoortBij(plaat))
+    if (album) return (await discogs.haalPlaat(album.discogsId)).nummers
+  }
+  if (eerste.status === 'rejected') throw eerste.reason
+  return []
 }
 
 export function maakMuziekdatabase(

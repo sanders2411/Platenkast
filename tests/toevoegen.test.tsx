@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { CodeFout, type Discogs } from '../src/discogs'
 import type { Muziekdatabase } from '../src/muziekdatabase'
 import { Toevoegen } from '../src/schermen/Toevoegen'
 import type { Plaat } from '../src/types'
@@ -9,7 +10,12 @@ import { hoes, maakPlaat } from './hulp'
 
 const album = { musicbrainzId: 'rg1', artiest: 'Miles Davis', titel: 'Kind of Blue', jaar: 1959, soort: 'Album' }
 
-function toon(velden: Partial<Muziekdatabase> = {}, platen: Plaat[] = [], onOpslaan = vi.fn(async () => {})) {
+function toon(
+  velden: Partial<Muziekdatabase> = {},
+  platen: Plaat[] = [],
+  onOpslaan = vi.fn(async () => {}),
+  metDiscogs: Partial<Discogs> = {},
+) {
   const database: Muziekdatabase = {
     zoek: async () => [album],
     haalNummers: async () => [{ positie: 'A1', titel: 'So What' }],
@@ -17,7 +23,20 @@ function toon(velden: Partial<Muziekdatabase> = {}, platen: Plaat[] = [], onOpsl
     haalHoes: async () => hoes(1),
     ...velden,
   }
-  render(<Toevoegen platen={platen} database={database} onOpslaan={onOpslaan} />)
+  const discogs: Discogs = {
+    ingesteld: () => false,
+    stelIn: async () => {},
+    zetUit: () => {},
+    zoek: async () => [{ discogsId: 7, artiest: 'Lokale Band', titel: 'Eigen Beheer', jaar: 1979 }],
+    haalPlaat: async () => ({
+      artiest: 'Lokale Band',
+      titel: 'Eigen Beheer',
+      genre: 'punk',
+      nummers: [{ positie: 'A1', titel: 'Herrie' }],
+    }),
+    ...metDiscogs,
+  }
+  render(<Toevoegen platen={platen} database={database} discogs={discogs} onOpslaan={onOpslaan} />)
   return onOpslaan
 }
 
@@ -143,4 +162,44 @@ test('niet gevonden nummers en een storing krijgen elk een eigen melding', async
   expect((await screen.findByRole('alert')).textContent).toContain('Geen nummers gevonden')
   await userEvent.click(knop('Nummers ophalen'))
   await vi.waitFor(() => expect(screen.getByRole('alert').textContent).toContain('niet gelukt'))
+})
+
+const aan = { ingesteld: () => true }
+
+test('vindt MusicBrainz niets, dan zoekt de app vanzelf in Discogs', async () => {
+  const onOpslaan = toon({ zoek: async () => [] }, [], undefined, aan)
+  await zoek()
+  await userEvent.click(await screen.findByRole('button', { name: /Eigen Beheer/ }))
+  expect(await screen.findByText(/zelf een foto van de hoes/)).toBeTruthy()
+  await userEvent.click(knop('Opslaan'))
+  expect(onOpslaan).toHaveBeenCalledWith(
+    expect.objectContaining({ artiest: 'Lokale Band', jaar: 1979, nummers: [{ positie: 'A1', titel: 'Herrie' }] }),
+  )
+})
+
+test('heeft MusicBrainz wel iets, dan is Discogs een extra knop', async () => {
+  toon({}, [], undefined, aan)
+  await zoek()
+  await screen.findByRole('button', { name: /Kind of Blue/ })
+  expect(screen.queryByRole('button', { name: /Eigen Beheer/ })).toBeNull()
+  await userEvent.click(knop('Zoek ook in Discogs'))
+  expect(await screen.findByRole('button', { name: /Eigen Beheer/ })).toBeTruthy()
+  expect(screen.getByText('Data provided by Discogs')).toBeTruthy()
+})
+
+test('zonder code verwijst de app naar Instellingen en vraagt Discogs niets', async () => {
+  const zoekDiscogs = vi.fn()
+  toon({ zoek: async () => [] }, [], undefined, { zoek: zoekDiscogs })
+  await zoek()
+  expect(await screen.findByText(/Zet bij Instellingen Discogs aan/)).toBeTruthy()
+  expect(zoekDiscogs).not.toHaveBeenCalled()
+})
+
+test('een geweigerde code geeft een eigen melding', async () => {
+  const weiger = async () => {
+    throw new CodeFout('nee')
+  }
+  toon({ zoek: async () => [] }, [], undefined, { ...aan, zoek: weiger })
+  await zoek()
+  expect((await screen.findByRole('alert')).textContent).toContain('accepteert je code niet')
 })

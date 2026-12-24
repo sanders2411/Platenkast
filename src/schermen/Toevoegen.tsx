@@ -1,4 +1,5 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
+import { CodeFout, type Discogs, type DiscogsAlbum } from '../discogs'
 import { alleLabels, isDubbel } from '../kiezen'
 import { type Muziekdatabase, voorbeeldhoes, type Zoekresultaat } from '../muziekdatabase'
 import type { Plaat, PlaatInvoer } from '../types'
@@ -7,6 +8,7 @@ import { Plaatformulier } from './Plaatformulier'
 interface Props {
   platen: Plaat[]
   database: Muziekdatabase
+  discogs: Discogs
   onOpslaan(invoer: PlaatInvoer): Promise<unknown>
 }
 
@@ -17,26 +19,70 @@ interface Invulling {
 }
 
 type Zoekstand = 'rust' | 'zoekt' | 'klaar' | 'fout' | 'haalt op'
+type Discogsstand = 'rust' | 'zoekt' | 'klaar' | 'fout' | 'code fout'
+
+const GEEN_HOES = 'De app mag hoezen van Discogs niet bewaren. Maak hieronder zelf een foto van de hoes.'
 
 const LEEG: PlaatInvoer = { artiest: '', titel: '', nummers: [], labels: [] }
 
-export function Toevoegen({ platen, database, onOpslaan }: Props) {
+export function Toevoegen({ platen, database, discogs, onOpslaan }: Props) {
   const [tekst, setTekst] = useState('')
   const [stand, setStand] = useState<Zoekstand>('rust')
   const [resultaten, setResultaten] = useState<Zoekresultaat[]>([])
+  const [discogsstand, setDiscogsstand] = useState<Discogsstand>('rust')
+  const [uitDiscogs, setUitDiscogs] = useState<DiscogsAlbum[]>([])
+  const zoekbeurt = useRef(0)
   const [invulling, setInvulling] = useState<Invulling>()
 
   async function zoek(e?: FormEvent) {
     e?.preventDefault()
     if (!tekst.trim()) return
+    zoekbeurt.current++
     setStand('zoekt')
     setResultaten([])
+    setDiscogsstand('rust')
+    setUitDiscogs([])
+    let gevonden: Zoekresultaat[] = []
     try {
-      setResultaten(await database.zoek(tekst))
+      gevonden = await database.zoek(tekst)
+      setResultaten(gevonden)
       setStand('klaar')
     } catch {
       setStand('fout')
     }
+    if (!gevonden.length && discogs.ingesteld()) await zoekInDiscogs()
+  }
+
+  async function zoekInDiscogs() {
+    const beurt = ++zoekbeurt.current
+    setDiscogsstand('zoekt')
+    try {
+      const gevonden = await discogs.zoek(tekst)
+      // Intussen kan er een nieuwe zoekopdracht gestart zijn.
+      if (beurt !== zoekbeurt.current) return
+      setUitDiscogs(gevonden)
+      setDiscogsstand('klaar')
+    } catch (fout) {
+      if (beurt === zoekbeurt.current) setDiscogsstand(fout instanceof CodeFout ? 'code fout' : 'fout')
+    }
+  }
+
+  async function kiesUitDiscogs(album: DiscogsAlbum) {
+    setStand('haalt op')
+    const [plaat] = await Promise.allSettled([discogs.haalPlaat(album.discogsId)])
+    const gelukt = plaat.status === 'fulfilled' ? plaat.value : undefined
+    setInvulling({
+      begin: {
+        artiest: gelukt?.artiest || album.artiest,
+        titel: gelukt?.titel || album.titel,
+        jaar: album.jaar,
+        nummers: gelukt?.nummers ?? [],
+        labels: [],
+      },
+      genreVoorstel: gelukt?.genre,
+      opmerking: gelukt ? GEEN_HOES : `Het ophalen van de nummers is niet gelukt. ${GEEN_HOES}`,
+    })
+    setStand('klaar')
   }
 
   async function kies(album: Zoekresultaat) {
@@ -72,6 +118,7 @@ export function Toevoegen({ platen, database, onOpslaan }: Props) {
       <Plaatformulier
         {...invulling}
         database={database}
+        discogs={discogs}
         bestaandeLabels={alleLabels(platen)}
         isDubbel={(artiest, titel) => isDubbel(platen, artiest, titel)}
         onOpslaan={onOpslaan}
@@ -84,7 +131,7 @@ export function Toevoegen({ platen, database, onOpslaan }: Props) {
     return (
       <p className="bezig" role="status">
         <span className="draaischijf" />
-        Hoes en nummers ophalen…
+        Gegevens ophalen…
       </p>
     )
   }
@@ -123,31 +170,105 @@ export function Toevoegen({ platen, database, onOpslaan }: Props) {
           </button>
         </div>
       )}
-      {stand === 'klaar' && !resultaten.length && <p role="status">Niets gevonden. Probeer minder woorden.</p>}
+      {stand === 'klaar' && !resultaten.length && discogsstand !== 'zoekt' && !uitDiscogs.length && (
+        <p role="status">Niets gevonden. Probeer minder woorden.</p>
+      )}
       <ul className="resultaten">
         {resultaten.map((album) => (
           <li key={album.musicbrainzId}>
-            <button type="button" className="resultaat" onClick={() => kies(album)}>
-              <img
-                src={voorbeeldhoes(album.musicbrainzId)}
-                alt=""
-                loading="lazy"
-                onError={(e) => {
-                  e.currentTarget.style.visibility = 'hidden'
-                }}
-              />
-              <span>
-                <strong>{album.titel}</strong>
-                <span>{album.artiest}</span>
-                <span className="zacht">
-                  {[album.jaar, album.soort !== 'Album' && album.soort].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-            </button>
+            <Resultaat
+              plaatje={voorbeeldhoes(album.musicbrainzId)}
+              titel={album.titel}
+              artiest={album.artiest}
+              extra={[album.jaar, album.soort !== 'Album' && album.soort].filter(Boolean).join(' · ')}
+              onKies={() => kies(album)}
+            />
           </li>
         ))}
       </ul>
+      {uitDiscogs.length > 0 && (
+        <section>
+          <h3>Gevonden in Discogs</h3>
+          <ul className="resultaten">
+            {uitDiscogs.map((album) => (
+              <li key={album.discogsId}>
+                <Resultaat
+                  plaatje={album.plaatje}
+                  titel={album.titel}
+                  artiest={album.artiest}
+                  extra={album.jaar?.toString()}
+                  onKies={() => kiesUitDiscogs(album)}
+                />
+              </li>
+            ))}
+          </ul>
+          <p className="zacht">
+            <a href="https://www.discogs.com" target="_blank" rel="noreferrer">
+              Data provided by Discogs
+            </a>
+          </p>
+        </section>
+      )}
+      {discogsstand === 'zoekt' && (
+        <p className="bezig" role="status">
+          <span className="draaischijf" />
+          Zoeken in Discogs…
+        </p>
+      )}
+      {discogsstand === 'klaar' && !uitDiscogs.length && resultaten.length > 0 && (
+        <p role="status">Discogs heeft niets gevonden.</p>
+      )}
+      {discogsstand === 'fout' && (
+        <p className="melding" role="alert">
+          Zoeken in Discogs is niet gelukt. Probeer het zo nog eens.
+        </p>
+      )}
+      {discogsstand === 'code fout' && (
+        <p className="melding" role="alert">
+          Discogs accepteert je code niet meer. Vul bij Instellingen een nieuwe in.
+        </p>
+      )}
+      {(stand === 'klaar' || stand === 'fout') &&
+        (discogs.ingesteld() ? (
+          (discogsstand === 'rust' || discogsstand === 'fout') && (
+            <button type="button" onClick={zoekInDiscogs}>
+              Zoek ook in Discogs
+            </button>
+          )
+        ) : (
+          <p className="zacht">
+            Staat je plaat er niet bij? Zet bij Instellingen Discogs aan om meer platen te vinden.
+          </p>
+        ))}
       {zelfInvoeren}
     </>
+  )
+}
+
+interface ResultaatProps {
+  plaatje?: string
+  titel: string
+  artiest: string
+  extra?: string
+  onKies(): void
+}
+
+function Resultaat({ plaatje, titel, artiest, extra, onKies }: ResultaatProps) {
+  return (
+    <button type="button" className="resultaat" onClick={onKies}>
+      <img
+        src={plaatje}
+        alt=""
+        loading="lazy"
+        onError={(e) => {
+          e.currentTarget.style.visibility = 'hidden'
+        }}
+      />
+      <span>
+        <strong>{titel}</strong>
+        <span>{artiest}</span>
+        <span className="zacht">{extra}</span>
+      </span>
+    </button>
   )
 }
